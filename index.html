@@ -6,6 +6,7 @@
   <title>EulCau Intelligence</title>
   <link rel="icon" href="whale.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -79,5 +80,34 @@
     </div>
     <div id="notice" role="status" hidden></div>
   </main>
+
+  <dialog id="modal">
+    <section id="verify" hidden>
+      <div class="badge"><svg viewBox="0 0 24 24"><path d="m12 2 9 3v6q0 7-9 11-9-4-9-11V5z"/><path d="m8 12 2.5 2.5L16 9"/></svg></div>
+      <h2 id="verify-title">简单验证</h2>
+      <p>为了保障服务稳定与资源合理分配，首次回答前需要完成一次简单验证。验证通过后即可查看本次回答，不影响后续使用</p>
+      <div class="actions">
+        <button id="decline">否</button>
+        <button id="accept" class="primary">是</button>
+      </div>
+    </section>
+    <form id="challenge" hidden>
+      <h2 id="challenge-title">请回答下面的问题</h2>
+      <div id="question"></div>
+      <textarea id="answer" rows="4" required placeholder="在这里输入你的答案……" aria-label="你的答案"></textarea>
+      <div class="actions"><button id="submit" class="primary" disabled>提交</button></div>
+    </form>
+    <section id="reward" hidden>
+      <img src="whale.svg" width="66" height="49" alt="">
+      <h2 id="reward-title">恭喜你，任务完成！</h2>
+      <p>你已获得 1 次免费使用额度，本次已免费解锁。</p>
+      <div class="credit">
+        <b>+1</b>
+        <div>免费额度已到账<small>仅限本次使用</small></div>
+      </div>
+      <div class="actions"><button id="unlock" class="primary">立即使用</button></div>
+    </section>
+    <button class="icon" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button>
+  </dialog>
 </body>
 </html>

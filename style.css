@@ -1,5 +1,5 @@
 :root {
-  font-family: Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-family: Arial, "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   color: #24272e;
   --blue: #4d6bfe;
   --muted: #818796;
@@ -110,6 +110,69 @@ h1 { font-size: 28px; line-height: 1.4; letter-spacing: -.55px; font-weight: 600
 .suggestions button:nth-child(4) svg { color: #19ac91; }
 .suggestions button:nth-child(5) svg { color: #ef7284; }
 
+.chat .home { margin: 0 auto max(24px, env(safe-area-inset-bottom)); }
+.chat .welcome, .chat .suggestions { display: none; }
+.chat #prompt { min-height: 46px; }
+#conversation { overflow-y: auto; flex: 1; scrollbar-width: thin; padding: 16px max(40px, (100% - var(--width)) / 2) 32px; }
+.message, .reply, #question { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
+.message { width: fit-content; max-width: 82%; margin-left: auto; padding: 11px 18px; border-radius: 19px; background: #eff4ff; }
+.reply { display: flex; align-items: flex-start; gap: 14px; margin: 28px 0 36px; }
+.reply img { margin-top: 2px; flex: none; }
+.reply div { min-width: 0; }
+.reply .icon { margin: 8px 0 0 -7px; color: var(--muted); width: 32px; height: 32px; }
+.reply .icon svg { width: 17px; height: 17px; }
+.retry { color: var(--blue); font-size: 14px; margin-top: 8px; }
+.retry:hover { text-decoration: underline; }
+#notice { position: absolute; left: 50%; transform: translateX(-50%); top: 16px; border-radius: 12px; background: #24272e; color: white; padding: 10px 18px; font-size: 14px; width: max-content; max-width: 90%; }
+
+dialog {
+  border: 0;
+  border-radius: 24px;
+  padding: 32px;
+  width: min(436px, 100% - 32px);
+  max-height: 90dvh;
+  color: inherit;
+  box-shadow: 0 20px 80px #171f4830;
+}
+dialog::backdrop { background-color: #151c334c; backdrop-filter: blur(3px); }
+dialog h2 { font-size: 21px; line-height: 1.5; font-weight: 600; }
+dialog p { margin-top: 12px; font-size: 15px; line-height: 1.8; color: #636a79; }
+#dismiss { position: absolute; right: 13px; top: 13px; color: var(--muted); }
+.badge { background: #edf2ff; border-radius: 50%; color: var(--blue); width: 54px; height: 54px; margin: 0 auto 14px; display: grid; place-items: center; }
+.badge svg { width: 29px; height: 29px; }
+#verify h2, #reward { text-align: center; }
+#question { margin: 18px 0; padding: 12px 16px; background: #f4f6fb; border-radius: 12px; max-height: 23dvh; overflow-y: auto; }
+dialog textarea, dialog input { border: 1px solid #d8dce6; padding: 12px 14px; border-radius: 12px; width: 100%; }
+dialog textarea:focus, dialog input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #4d6bfe12; }
+.actions { display: flex; gap: 12px; margin-top: 26px; }
+.actions button { height: 44px; border-radius: 13px; flex: 1; background: #f1f3f8; font-weight: 500; }
+.actions button:hover { background: #e9ebf2; }
+.actions .primary { color: white; background: var(--blue); }
+.actions .primary:hover { background: #3b59ee; }
+.actions .primary:disabled { background: #b0c1ff; }
+#reward img { margin-bottom: 12px; }
+#reward p { font-size: 14px; margin-top: 8px; text-wrap: balance; }
+.credit {
+  margin-top: 22px;
+  border: 1.5px solid transparent;
+  background: linear-gradient(110deg, #e2fbff, #f0efff 52%, #ffedf6) padding-box,
+    linear-gradient(120deg, #50dfef, #7895ff, #bc8bfb, #ff9dc6) border-box;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  height: 110px;
+  font-weight: 600;
+  text-align: left;
+}
+.credit b { font: bold 60px/1 Arial, sans-serif; letter-spacing: -3px; background: linear-gradient(120deg, #00cfe9, #496bff 42%, #a153ee 77%, #ff66a9); background-clip: text; color: transparent; }
+.credit small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] > :not(.icon) { animation: enter .2s ease-out; }
+  @keyframes enter { from { opacity: 0; transform: translateY(5px); } }
+}
+
 @media (max-width: 900px) {
   aside { display: none; position: absolute; inset: 0 auto 0 0; }
   .expanded aside { display: flex; }
@@ -117,6 +180,7 @@ h1 { font-size: 28px; line-height: 1.4; letter-spacing: -.55px; font-weight: 600
   .toolbar, body:not(.collapsed) .toolbar button { display: flex; }
   .toolbar { height: 58px; padding: 0 10px; }
   .home { width: min(var(--width), 100% - 36px); }
+  #conversation { padding-inline: 18px; }
 }
 @media (max-width: 620px) {
   .home { width: calc(100% - 28px); }
@@ -129,6 +193,9 @@ h1 { font-size: 28px; line-height: 1.4; letter-spacing: -.55px; font-weight: 600
   #send, #attach { width: 34px; height: 34px; }
   .suggestions { gap: 9px; margin: 20px auto 0; max-width: 370px; }
   .suggestions button { font-size: 13px; gap: 5px; height: 35px; padding: 0 10px; }
+  dialog { padding: 26px 22px; }
+  .chat .home { margin-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .reply { gap: 10px; }
 }
 @media (max-width: 360px) {
   .mode { padding: 0 7px; }
