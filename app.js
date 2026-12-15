@@ -4,6 +4,9 @@ const promptBox = select('#prompt');
 const conversation = select('#conversation');
 const modal = select('#modal');
 const answerBox = select('#answer');
+const markdown = window.markdownit({ html: false, breaks: true });
+markdown.renderer.rules.table_open = () => '<div class="table-scroll"><table>';
+markdown.renderer.rules.table_close = () => '</table></div>';
 const mobile = matchMedia('(max-width: 900px)');
 const busy = '和 EulCau Intelligence 聊天的人太多了，通过验证可进入优先队列。';
 const search = select('.search input');
@@ -102,7 +105,7 @@ function showVersion(turn, reply) {
   const version = turn.versions[turn.index];
   const find = selector => reply.querySelector(selector);
   reply.hidden = false;
-  find('p').textContent = version.text;
+  find('.markdown').innerHTML = markdown.render(version.text);
   find('.pager').hidden = turn.versions.length < 2;
   find('.pager span').textContent = `${turn.index + 1} / ${turn.versions.length}`;
   find('.previous').disabled = turn.index === 0;
@@ -126,12 +129,16 @@ function showVersion(turn, reply) {
       notify('复制失败，请手动复制');
     }
   };
+  function updateVotes() {
+    find('.like').setAttribute('aria-pressed', version.vote === 'like');
+    find('.dislike').setAttribute('aria-pressed', version.vote === 'dislike');
+  }
+  updateVotes();
   for (const vote of ['like', 'dislike']) {
     const button = find(`.${vote}`);
-    button.setAttribute('aria-pressed', version.vote === vote);
     button.onclick = () => {
       version.vote = version.vote === vote ? null : vote;
-      showVersion(turn, reply);
+      updateVotes();
       save();
     };
   }
@@ -164,7 +171,7 @@ function dismiss(text = busy) {
     turn.versions.push({ text });
     turn.index = turn.versions.length - 1;
     showVersion(turn, reply);
-    if (turn === current.at(-1)) conversation.scrollTop = conversation.scrollHeight;
+    if (turn === current.at(-1)) reply.previousElementSibling.scrollIntoView({ block: 'start' });
     chats = [current, ...chats.filter(chat => chat !== current)];
     save();
     renderHistory();
@@ -214,7 +221,9 @@ for (const button of document.querySelectorAll('.panel-toggle')) {
 }
 select('#shade').onclick = () => document.body.classList.remove('expanded');
 document.onkeydown = event => {
-  if (event.key === 'Escape' && !modal.open) document.body.classList.remove('expanded');
+  if (event.key !== 'Escape' || modal.open) return;
+  if (document.activeElement === search) select('#toggle-search').click();
+  else document.body.classList.remove('expanded');
 };
 mobile.onchange = () => document.body.classList.remove('collapsed', 'expanded');
 for (const button of document.querySelectorAll('.mode')) {
@@ -247,6 +256,18 @@ select('#file').onchange = async event => {
   }
 };
 
+select('#toggle-search').onclick = event => {
+  const field = select('#history-search');
+  field.hidden = !field.hidden;
+  event.currentTarget.setAttribute('aria-expanded', !field.hidden);
+  if (field.hidden) {
+    search.value = '';
+    renderHistory();
+    event.currentTarget.focus();
+  } else {
+    search.focus();
+  }
+};
 search.oninput = renderHistory;
 select('#cancel-remove').onclick = () => dismiss();
 select('#profile').onclick = () => {
