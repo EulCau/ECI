@@ -6,6 +6,10 @@ const modal = select('#modal');
 const answerBox = select('#answer');
 const mobile = matchMedia('(max-width: 900px)');
 const busy = '和 EulCau Intelligence 聊天的人太多了，通过验证可进入优先队列。';
+const search = select('.search input');
+const nickname = select('#nickname');
+const storageKey = 'eci:history:v1';
+let chats = [];
 let current = null;
 let pending = null;
 let noticeTimer;
@@ -16,6 +20,46 @@ function notify(message) {
   notice.hidden = false;
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => notice.hidden = true, 2400);
+}
+
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({ chats, name: nickname.textContent }));
+  } catch {
+    notify('本地存储空间不足或不可用，未能保存');
+  }
+}
+
+function renderHistory() {
+  const list = select('#history');
+  const query = search.value.trim().toLowerCase();
+  list.replaceChildren();
+  for (const chat of chats) {
+    if (query && !chat.some(turn => turn.question.toLowerCase().includes(query) ||
+      (turn.answer ?? busy).toLowerCase().includes(query))) continue;
+    const row = document.createElement('div');
+    row.className = chat === current ? 'entry active' : 'entry';
+    const open = document.createElement('button');
+    open.textContent = chat[0].question.trim().slice(0, 80);
+    open.onclick = () => displayChat(chat);
+    const remove = document.createElement('button');
+    remove.className = 'icon';
+    remove.setAttribute('aria-label', '删除对话');
+    remove.innerHTML = '<svg><use href="#close"/></svg>';
+    remove.onclick = () => {
+      showStep('remove', '#cancel-remove');
+      select('#confirm-remove').onclick = () => {
+        chats = chats.filter(item => item !== chat);
+        save();
+        dismiss();
+        if (chat === current) displayChat(null);
+        else renderHistory();
+      };
+    };
+    row.append(open, remove);
+    list.append(row);
+  }
+  if (query && !list.childElementCount) list.innerHTML = '<p>未找到相关对话</p>';
 }
 
 function updatePrompt() {
@@ -33,12 +77,13 @@ function displayChat(chat) {
   current = chat;
   document.body.classList.remove('expanded');
   document.body.classList.toggle('chat', Boolean(chat));
-  select('#title').textContent = chat?.[0].question || '';
+  select('#title').textContent = chat?.[0].question.trim().slice(0, 80) || '';
   conversation.hidden = !chat;
   conversation.replaceChildren();
   chat?.forEach(renderTurn);
   conversation.scrollTop = conversation.scrollHeight;
   setPrompt('');
+  renderHistory();
 }
 
 function renderTurn(turn) {
@@ -99,6 +144,8 @@ function dismiss() {
   modal.close();
   if (pending) {
     pending = null;
+    chats = [current, ...chats.filter(chat => chat !== current)];
+    save();
     displayChat(current);
   }
 }
@@ -143,6 +190,9 @@ for (const button of document.querySelectorAll('.panel-toggle')) {
   button.onclick = () => document.body.classList.toggle(mobile.matches ? 'expanded' : 'collapsed');
 }
 select('#shade').onclick = () => document.body.classList.remove('expanded');
+document.onkeydown = event => {
+  if (event.key === 'Escape' && !modal.open) document.body.classList.remove('expanded');
+};
 mobile.onchange = () => document.body.classList.remove('collapsed', 'expanded');
 for (const button of document.querySelectorAll('.mode')) {
   button.onclick = () => {
@@ -173,3 +223,29 @@ select('#file').onchange = async event => {
     notify('文件读取失败，请重试');
   }
 };
+
+search.oninput = renderHistory;
+select('#cancel-remove').onclick = dismiss;
+select('#profile').onclick = () => {
+  select('#name').value = nickname.textContent;
+  showStep('preferences', '#name');
+  select('#name').select();
+};
+select('#preferences').onsubmit = event => {
+  event.preventDefault();
+  nickname.textContent = select('#name').value.trim() || '本地用户';
+  save();
+  dismiss();
+};
+
+try {
+  const stored = JSON.parse(localStorage.getItem(storageKey));
+  if (stored) {
+    chats = stored.chats;
+    nickname.textContent = stored.name;
+    renderHistory();
+  }
+} catch {
+  chats = [];
+  notify('暂时无法读取历史对话');
+}

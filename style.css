@@ -64,6 +64,16 @@ aside .new-chat:hover { background: #d9e4ff; }
 .search:focus-within { background: white; box-shadow: inset 0 0 0 1px #bcc9ff; }
 nav { flex: 1; overflow-y: auto; scrollbar-width: thin; padding: 15px 0; }
 nav h2 { color: var(--muted); font-weight: 400; font-size: 13px; margin: 0 14px 10px; }
+.entry { display: flex; align-items: center; border-radius: 10px; margin-bottom: 3px; padding-right: 4px; }
+.entry:hover { background: #eceff6; }
+.entry.active { background: var(--wash); }
+.entry button:first-child { padding: 11px 0 11px 14px; display: block; text-align: left; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+.entry .icon { width: 30px; height: 30px; color: var(--muted); }
+.entry .icon:hover { color: #df4258; }
+#history p { color: var(--muted); font-size: 14px; padding: 10px 14px; }
+@media (hover: hover) {
+  .entry:not(:hover, :focus-within) .icon { opacity: 0; }
+}
 #profile { justify-content: flex-start; padding: 9px; border-radius: 12px; gap: 11px; font-size: 15px; }
 .avatar { display: grid; place-items: center; background: #e0e8ff; color: var(--blue); width: 34px; height: 34px; border-radius: 50%; flex: none; }
 #profile > svg { margin-left: auto; color: #747b8b; }
@@ -150,6 +160,8 @@ dialog textarea:focus, dialog input:focus { border-color: var(--blue); box-shado
 .actions .primary { color: white; background: var(--blue); }
 .actions .primary:hover { background: #3b59ee; }
 .actions .primary:disabled { background: #b0c1ff; }
+#preferences label { display: block; margin: 18px 0 8px; font-size: 14px; }
+#confirm-remove { background: #e4465b; color: white; }
 #reward img { margin-bottom: 12px; }
 #reward p { font-size: 14px; margin-top: 8px; text-wrap: balance; }
 .credit {

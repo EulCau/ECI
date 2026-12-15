@@ -107,6 +107,20 @@
       </div>
       <div class="actions"><button id="unlock" class="primary">立即使用</button></div>
     </section>
+    <form id="preferences" hidden>
+      <h2 id="preferences-title">用户设置</h2>
+      <label for="name">昵称</label>
+      <input id="name" maxlength="24" placeholder="本地用户" autocomplete="off">
+      <div class="actions"><button class="primary">保存</button></div>
+    </form>
+    <section id="remove" hidden>
+      <h2 id="remove-title">删除对话？</h2>
+      <p>删除后将无法恢复这段对话。</p>
+      <div class="actions">
+        <button id="cancel-remove">取消</button>
+        <button id="confirm-remove">删除</button>
+      </div>
+    </section>
     <button class="icon" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button>
   </dialog>
 </body>
