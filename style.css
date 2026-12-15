@@ -124,15 +124,22 @@ h1 { font-size: 28px; line-height: 1.4; letter-spacing: -.55px; font-weight: 600
 .chat .welcome, .chat .suggestions { display: none; }
 .chat #prompt { min-height: 46px; }
 #conversation { overflow-y: auto; flex: 1; scrollbar-width: thin; padding: 16px max(40px, (100% - var(--width)) / 2) 32px; }
-.message, .reply, #question { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
+.message, .reply p, #question { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
 .message { width: fit-content; max-width: 82%; margin-left: auto; padding: 11px 18px; border-radius: 19px; background: #eff4ff; }
 .reply { display: flex; align-items: flex-start; gap: 14px; margin: 28px 0 36px; }
 .reply img { margin-top: 2px; flex: none; }
 .reply div { min-width: 0; }
-.reply .icon { margin: 8px 0 0 -7px; color: var(--muted); width: 32px; height: 32px; }
-.reply .icon svg { width: 17px; height: 17px; }
-.retry { color: var(--blue); font-size: 14px; margin-top: 8px; }
-.retry:hover { text-decoration: underline; }
+.reply-tools, .pager { display: flex; align-items: center; color: #818792; }
+.reply-tools { margin: 10px 0 0 -8px; gap: 7px; flex-wrap: wrap; }
+.reply-tools .icon { color: inherit; }
+.reply-tools .icon:hover:not(:disabled) { color: #323945; }
+.reply-tools .icon[aria-pressed="true"] { color: var(--blue); background: #eef3ff; }
+.reply-tools .icon[aria-pressed="true"] svg { fill: #d2dcff; }
+.dislike svg, .next svg { transform: rotate(180deg); }
+.pager { font-size: 15px; font-variant-numeric: tabular-nums; font-weight: 500; }
+.pager .icon { width: 28px; height: 32px; }
+.pager svg { width: 17px; height: 17px; stroke-width: 2.2; }
+.pager .icon:disabled { color: #d9dde3; background: transparent; }
 #notice { position: absolute; left: 50%; transform: translateX(-50%); top: 16px; border-radius: 12px; background: #24272e; color: white; padding: 10px 18px; font-size: 14px; width: max-content; max-width: 90%; }
 
 dialog {
@@ -208,6 +215,8 @@ dialog textarea:focus, dialog input:focus { border-color: var(--blue); box-shado
   dialog { padding: 26px 22px; }
   .chat .home { margin-bottom: max(14px, env(safe-area-inset-bottom)); }
   .reply { gap: 10px; }
+  .reply-tools { gap: 2px; }
+  .reply-tools > .icon { width: 33px; }
 }
 @media (max-width: 360px) {
   .mode { padding: 0 7px; }

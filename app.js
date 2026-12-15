@@ -8,7 +8,7 @@ const mobile = matchMedia('(max-width: 900px)');
 const busy = '和 EulCau Intelligence 聊天的人太多了，通过验证可进入优先队列。';
 const search = select('.search input');
 const nickname = select('#nickname');
-const storageKey = 'eci:history:v1';
+const storageKey = 'eci:history:v2';
 let chats = [];
 let current = null;
 let pending = null;
@@ -36,7 +36,7 @@ function renderHistory() {
   list.replaceChildren();
   for (const chat of chats) {
     if (query && !chat.some(turn => turn.question.toLowerCase().includes(query) ||
-      (turn.answer ?? busy).toLowerCase().includes(query))) continue;
+      turn.versions.some(version => version.text.toLowerCase().includes(query)))) continue;
     const row = document.createElement('div');
     row.className = chat === current ? 'entry active' : 'entry';
     const open = document.createElement('button');
@@ -91,34 +91,50 @@ function renderTurn(turn) {
   message.className = 'message';
   message.textContent = turn.question;
   conversation.append(message);
-  if (turn === pending) return;
+  const reply = select('#reply-template').content.firstElementChild.cloneNode(true);
+  reply.hidden = !turn.versions.length;
+  if (!reply.hidden) showVersion(turn, reply);
+  conversation.append(reply);
+  return reply;
+}
 
-  const reply = document.createElement('div');
-  reply.className = 'reply';
-  reply.innerHTML = '<img src="whale.svg" width="34" height="25" alt="EulCau Intelligence"><div><p></p></div>';
-  reply.querySelector('p').textContent = turn.answer ?? busy;
-  const action = document.createElement('button');
-  if (turn.answer == null) {
-    action.className = 'retry';
-    action.textContent = '去验证';
-    action.onclick = () => verify(turn);
-  } else {
-    action.className = 'icon';
-    action.setAttribute('aria-label', '复制回答');
-    action.innerHTML = '<svg><use href="#copy"/></svg>';
-    action.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(turn.answer);
-        const icon = action.querySelector('use');
-        icon.setAttribute('href', '#check');
-        setTimeout(() => icon.setAttribute('href', '#copy'), 1500);
-      } catch {
-        notify('复制失败，请手动复制');
-      }
+function showVersion(turn, reply) {
+  const version = turn.versions[turn.index];
+  const find = selector => reply.querySelector(selector);
+  reply.hidden = false;
+  find('p').textContent = version.text;
+  find('.pager').hidden = turn.versions.length < 2;
+  find('.pager span').textContent = `${turn.index + 1} / ${turn.versions.length}`;
+  find('.previous').disabled = turn.index === 0;
+  find('.next').disabled = turn.index === turn.versions.length - 1;
+  function move(offset) {
+    turn.index += offset;
+    showVersion(turn, reply);
+    save();
+  }
+  find('.previous').onclick = () => move(-1);
+  find('.next').onclick = () => move(1);
+  find('.regenerate').onclick = () => verify(turn, reply);
+  const icon = find('.copy use');
+  icon.setAttribute('href', '#copy');
+  find('.copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(version.text);
+      icon.setAttribute('href', '#check');
+      setTimeout(() => icon.setAttribute('href', '#copy'), 1500);
+    } catch {
+      notify('复制失败，请手动复制');
+    }
+  };
+  for (const vote of ['like', 'dislike']) {
+    const button = find(`.${vote}`);
+    button.setAttribute('aria-pressed', version.vote === vote);
+    button.onclick = () => {
+      version.vote = version.vote === vote ? null : vote;
+      showVersion(turn, reply);
+      save();
     };
   }
-  reply.querySelector('div').append(action);
-  conversation.append(reply);
 }
 
 function showStep(step, focus) {
@@ -132,32 +148,42 @@ function showStep(step, focus) {
   select(focus).focus();
 }
 
-function verify(turn) {
-  pending = turn;
+function verify(turn, reply) {
+  pending = { turn, reply };
   select('#question').textContent = turn.question;
   answerBox.value = '';
   select('#submit').disabled = true;
   showStep('verify', '#accept');
 }
 
-function dismiss() {
+function dismiss(text = busy) {
   modal.close();
   if (pending) {
+    const { turn, reply } = pending;
     pending = null;
+    turn.versions.push({ text });
+    turn.index = turn.versions.length - 1;
+    showVersion(turn, reply);
+    if (turn === current.at(-1)) conversation.scrollTop = conversation.scrollHeight;
     chats = [current, ...chats.filter(chat => chat !== current)];
     save();
-    displayChat(current);
+    renderHistory();
   }
 }
 
 composer.onsubmit = event => {
   event.preventDefault();
   if (!promptBox.value.trim()) return;
-  const turn = { question: promptBox.value };
-  current ??= [];
-  current.push(turn);
-  verify(turn);
-  displayChat(current);
+  const turn = { question: promptBox.value, versions: [] };
+  if (!current) {
+    displayChat([turn]);
+  } else {
+    current.push(turn);
+    renderTurn(turn);
+    setPrompt('');
+  }
+  conversation.scrollTop = conversation.scrollHeight;
+  verify(turn, conversation.lastElementChild);
 };
 promptBox.oninput = updatePrompt;
 promptBox.onkeydown = event => {
@@ -171,17 +197,14 @@ modal.oncancel = event => {
   if (!select('#reward').hidden) showStep('challenge', '#answer');
   else dismiss();
 };
-select('#dismiss').onclick = select('#decline').onclick = dismiss;
+select('#dismiss').onclick = select('#decline').onclick = () => dismiss();
 select('#accept').onclick = () => showStep('challenge', '#answer');
 answerBox.oninput = () => select('#submit').disabled = !answerBox.value.trim();
 select('#challenge').onsubmit = event => {
   event.preventDefault();
   if (answerBox.value.trim()) showStep('reward', '#unlock');
 };
-select('#unlock').onclick = () => {
-  pending.answer = answerBox.value;
-  dismiss();
-};
+select('#unlock').onclick = () => dismiss(answerBox.value);
 
 for (const button of document.querySelectorAll('.new-chat')) {
   button.onclick = () => displayChat(null);
@@ -225,7 +248,7 @@ select('#file').onchange = async event => {
 };
 
 search.oninput = renderHistory;
-select('#cancel-remove').onclick = dismiss;
+select('#cancel-remove').onclick = () => dismiss();
 select('#profile').onclick = () => {
   select('#name').value = nickname.textContent;
   showStep('preferences', '#name');
